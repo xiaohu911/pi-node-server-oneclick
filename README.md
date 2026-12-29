@@ -61,6 +61,15 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-one
 - 脚本不含任何人的 IP、token 或密码，token 运行时在你自己的 VPS 上随机生成。
 - 兼容 Ubuntu / Debian 常规系统（systemd + iptables）。
 
+## frpc 客户端三步（在本地电脑上做）
+
+1. frpc 文件夹整个复制到 C 盘根目录，变成 `C:\frpc`；
+2. 服务端脚本打印的 `frpc.toml` 整段复制，覆盖 `C:\frpc\frpc.toml`；
+3. 右键 `install-frpc-autostart.ps1` → 使用 PowerShell 运行。
+   若弹出「执行策略更改」提示（问是否更改执行策略，默认值为 `N`）：
+   输入 `A`（全是）再按回车，脚本才会继续运行；直接按回车默认选 `N`，
+   脚本会被拦下跑不了。
+
 ## frp 服务端常用操作命令（在 VPS 上运行）
 
 ```bash
