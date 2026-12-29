@@ -20,7 +20,7 @@ bash <(curl -fsSL https://cdn.jsdelivr.net/gh/xiaohu911/pi-node-server-oneclick@
 
 1. **先装 OpenVPN**，装完提示复制客户端配置文件 `/root/pi.ovpn`（存档地址打印在屏幕上，
    IP/端口/协议已写好），复制好按回车继续；
-2. **再装 frp**，打印本地 `frpc.toml` 完整全文（无注释，IP/端口/token/协议已填好），整段复制覆盖本地 `C:\frpc\frpc.toml` 就能直接用，不用改任何地方；
+2. **再装 frp**，打印本地 `frpc.toml` 完整全文（无注释，IP/端口/token/协议已填好）并停留提示，整段复制覆盖本地 `C:\frpc\frpc.toml` 就能直接用，不用改任何地方，复制覆盖好按回车继续；
 3. **最后系统优化**（BBR + fq、缓冲 64MiB、MTU 探测、Fast Open、连接队列等，
    写入 `/etc/sysctl.d/99-server-oneclick.conf`，立即生效一部分）；
 4. **不自动重启**：先看完打印的 frpc.toml 配置、复制好 `/root/pi.ovpn`，确认没问题后

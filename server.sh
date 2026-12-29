@@ -194,7 +194,7 @@ ask_install() {  # $1=名称 $2=跳过环境变量名；回车=装，n=跳过
 }
 
 echo "========== 服务端一键（OpenVPN + frp + 系统优化）=========="
-echo "顺序：先装 OpenVPN 并提示复制配置，再装 frp 并打印填好的 frpc.toml，最后系统优化，完成后手动重启"
+echo "顺序：先装 OpenVPN 并提示复制配置，再装 frp 并停留提示复制 frpc.toml，最后系统优化，完成后手动重启"
 echo "不想装哪项就在下面输入 n 跳过，跳过的不会动它原来的服务和配置"
 detect_ovpn; detect_frp
 echo "检测已有安装：OpenVPN=$([ "$OVPN_OWN" = 1 ] && echo 本脚本装的 || echo 无)$([ -n "$OVPN_OTHER" ] && echo +其他位置旧装) / frp=$([ "$FRP_OWN" = 1 ] && echo 本脚本装的 || echo 无)$([ -n "$FRP_OTHER" ] && echo +其他位置旧装)"
@@ -395,6 +395,10 @@ remotePort = $p
 EOF
 done
 echo "----- frpc.toml 复制结束 -----"
+echo "★ 请先把上面 frpc.toml 全文整段复制，覆盖本地电脑的 C:\\frpc\\frpc.toml"
+if [ -t 0 ] && [ -z "${SKIP_PAUSE:-}" ]; then
+  read -r -p "复制覆盖好后按回车，继续下一步（还没复制就先复制，别急）：" _ || true
+fi
 
 else
 echo
