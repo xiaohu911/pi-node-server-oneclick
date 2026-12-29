@@ -62,11 +62,11 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-one
 ## frp 服务端常用操作命令（在 VPS 上运行）
 
 ```bash
-systemctl status frps --no-pager   # 查看状态
-systemctl restart frps             # 重启服务
-systemctl stop frps                # 停止服务
-systemctl start frps               # 启动服务
-tail -n 50 /var/log/frps.log       # 查看日志
+systemctl status frps --no-pager   # 执行查看 frps 服务状态：看它在不在跑、有没有报错
+systemctl restart frps             # 执行重启 frps 服务：改完服务端配置后用它生效
+systemctl stop frps                # 执行停止 frps 服务：停了端口转发就断
+systemctl start frps               # 执行启动 frps 服务：停掉后重新打开
+tail -n 50 /var/log/frps.log       # 执行查看 frps 日志最后 50 行：排查连不上时看
 ```
 
 ## 说明
