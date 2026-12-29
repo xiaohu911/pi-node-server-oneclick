@@ -49,3 +49,9 @@ bash <(curl -fsSL https://cdn.jsdelivr.net/gh/xiaohu911/pi-node-server-oneclick@
 - 换协议重跑后，OpenVPN 客户端文件会重新生成，要重新复制；frpc.toml 按新打印的整段复制覆盖。
 - 脚本不含任何人的 IP、token 或密码，token 运行时在你自己的 VPS 上随机生成。
 - 兼容 Ubuntu / Debian 常规系统（systemd + iptables）。
+
+## 说明
+
+仅供交流学习使用，请遵守当地法律法规，使用后果自行承担。
+
+交流群：https://t.me/pinode0

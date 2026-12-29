@@ -457,4 +457,7 @@ if [ "$DO_SYSOPT" = 1 ]; then
 else
   echo "没装系统优化，不用重启，装好的已经在跑了。"
 fi
+echo
+echo "仅供交流学习使用，请遵守当地法律法规，使用后果自行承担。"
+echo "交流群：https://t.me/pinode0"
 exit 0
