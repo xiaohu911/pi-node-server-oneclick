@@ -66,13 +66,17 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-one
 1. frpc 文件夹整个复制到 C 盘根目录，变成 `C:\frpc`；
    再把 `install-frpc-autostart.ps1` 也复制进 `C:\frpc` 文件夹里；
 2. 服务端脚本打印的 `frpc.toml` 整段复制，覆盖 `C:\frpc\frpc.toml`；
-3. 点开始菜单，搜索 `PowerShell`，在搜索结果里右键
-   `Windows PowerShell` → 以管理员身份运行；弹出用户账户控制提示点「是」。
-   PowerShell 窗口打开后，把下面这一行整行复制、粘贴到窗口里，按回车：
+3. 运行 `C:\frpc\install-frpc-autostart.ps1`，两种方案选一种：
+   - **方案一（右键运行）**：打开 `C:\frpc` 文件夹，右键
+     `install-frpc-autostart.ps1` → 使用 PowerShell 运行（有「以管理员身份运行」
+     就选它）；弹出用户账户控制提示点「是」。
+   - **方案二（一行命令）**：点开始菜单，搜索 `PowerShell`，在搜索结果里右键
+     `Windows PowerShell` → 以管理员身份运行；弹出用户账户控制提示点「是」。
+     PowerShell 窗口打开后，把下面这一行整行复制、粘贴到窗口里，按回车：
 
-   ```powershell
-   & C:\frpc\install-frpc-autostart.ps1
-   ```
+     ```powershell
+     & C:\frpc\install-frpc-autostart.ps1
+     ```
 
    - 若弹出「执行策略更改」提示（问是否更改执行策略，默认值为 `N`）：
      输入 `A`（全是）再按回车，脚本才会继续运行；直接按回车默认选 `N`，
