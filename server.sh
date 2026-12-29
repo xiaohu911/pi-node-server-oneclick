@@ -553,6 +553,13 @@ if [ "$DO_FRP" = 1 ]; then echo "frp：$FRP_PROTO $FRP_PORT，状态 $(systemctl
 if [ "$DO_SYSOPT" = 1 ]; then echo "系统优化：已写入，手动重启后全部生效；装好的服务都已设开机自启，重启后自动回来"; else echo "系统优化：已跳过，不需要重启"; fi
 echo "换协议：重新运行本脚本选另一个，旧端口自动回收；OpenVPN 客户端文件会重新生成，要重新复制"
 echo "卸载还原：bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-oneclick/main/server.sh) uninstall"
+echo
+echo "----- frp 服务端常用操作命令（在 VPS 上运行）-----"
+echo "查看状态：systemctl status frps --no-pager"
+echo "重启服务：systemctl restart frps"
+echo "停止服务：systemctl stop frps"
+echo "启动服务：systemctl start frps"
+echo "查看日志：tail -n 50 /var/log/frps.log"
 echo "=============================================="
 echo
 echo "先看完上面的配置，把 frpc.toml 整段复制覆盖本地文件、/root/pi.ovpn 复制好，确认没问题再手动重启。"

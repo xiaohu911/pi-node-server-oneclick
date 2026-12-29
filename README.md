@@ -59,6 +59,16 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-one
 - 脚本不含任何人的 IP、token 或密码，token 运行时在你自己的 VPS 上随机生成。
 - 兼容 Ubuntu / Debian 常规系统（systemd + iptables）。
 
+## frp 服务端常用操作命令（在 VPS 上运行）
+
+```bash
+systemctl status frps --no-pager   # 查看状态
+systemctl restart frps             # 重启服务
+systemctl stop frps                # 停止服务
+systemctl start frps               # 启动服务
+tail -n 50 /var/log/frps.log       # 查看日志
+```
+
 ## 说明
 
 仅供交流学习使用，请遵守当地法律法规，使用后果自行承担。
