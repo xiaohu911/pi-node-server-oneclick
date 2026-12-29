@@ -64,15 +64,16 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-one
 ## frpc 客户端三步（在本地电脑上做）
 
 1. frpc 文件夹整个复制到 C 盘根目录，变成 `C:\frpc`；
+   再把 `install-frpc-autostart.ps1` 也复制进 `C:\frpc` 文件夹里；
 2. 服务端脚本打印的 `frpc.toml` 整段复制，覆盖 `C:\frpc\frpc.toml`；
-3. 运行 `install-frpc-autostart.ps1`（开机自启安装脚本），两种方法任选一种：
-   - **方法一（右键有对应选项时）**：右键 `install-frpc-autostart.ps1`
-     → 使用 PowerShell 运行；如果弹出用户账户控制提示，点「是」。
-   - **方法二（右键没有「管理员运行 / 使用 PowerShell 运行」时）**：
-     点开始菜单，搜索 `PowerShell`，在搜索结果里右键
-     `Windows PowerShell` → 以管理员身份运行；弹出用户账户控制提示点「是」。
-     PowerShell 窗口打开后，把 `install-frpc-autostart.ps1` 文件直接拖拽到
-     窗口里，窗口会自动填上脚本的完整路径，再按回车运行。
+3. 点开始菜单，搜索 `PowerShell`，在搜索结果里右键
+   `Windows PowerShell` → 以管理员身份运行；弹出用户账户控制提示点「是」。
+   PowerShell 窗口打开后，把下面这一行整行复制、粘贴到窗口里，按回车：
+
+   ```powershell
+   & C:\frpc\install-frpc-autostart.ps1
+   ```
+
    - 若弹出「执行策略更改」提示（问是否更改执行策略，默认值为 `N`）：
      输入 `A`（全是）再按回车，脚本才会继续运行；直接按回车默认选 `N`，
      脚本会被拦下跑不了。
