@@ -14,6 +14,15 @@ GitHub 直连慢时可用镜像源：
 bash <(curl -fsSL https://cdn.jsdelivr.net/gh/xiaohu911/pi-node-server-oneclick@main/server.sh)
 ```
 
+## 一键卸载（不想用了，快速还原）
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-oneclick/main/server.sh) uninstall
+```
+
+运行后先选卸载哪个（`1`=全部回车默认，`2`=只卸载 OpenVPN，`3`=只卸载 frp，`4`=只回滚系统优化；也可以直接带参数 `uninstall openvpn` / `uninstall frp` / `uninstall sysopt`），再确认（输入 `y`，直接回车取消、什么都不动），确认后一次清理：OpenVPN 服务/配置/客户端文件、frp 服务/程序/配置、系统优化（装时已存原值，卸载按原值还原；旧版装的没存原值，删配置文件后手动 `reboot` 恢复系统默认）、本脚本开的防火墙端口。旧配置备份 `/root/server-oneclick-backup-*` 保留不动；云安全组手动放行的端口自己去关。
+
+
 ## 怎么跑
 
 顺序固定，不用分步拼：

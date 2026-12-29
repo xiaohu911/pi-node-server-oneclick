@@ -2,6 +2,7 @@
 # 服务端一键（合并版）：OpenVPN 先装 → frp → 系统优化 → 手动重启（三项各自可跳过）
 # 用法：VPS 上 root 运行  bash server.sh
 # 换协议：重新运行本脚本，选另一个协议即可，旧端口自动回收
+# 卸载：bash server.sh uninstall [all|openvpn|frp|sysopt]（不填会问卸载哪个，确认后快速还原）
 # 测试用：NO_REBOOT=1 bash server.sh   （只装不重启）
 # 跳过某项：开头逐项询问，回车=装，输入 n=跳过；也可 SKIP_OPENVPN=1 / SKIP_FRP=1 / SKIP_SYSOPT=1
 # 已有其他路径旧装时先检测再问跳过/替换（默认跳过）；无人值守 EXISTING_OPENVPN=skip|replace / EXISTING_FRP=skip|replace
@@ -67,6 +68,103 @@ ensure_tools() {  # Ubuntu/Debian 常规系统：缺 curl/ss/tar 就用 apt 补�
   fi
   for x in curl ss tar; do command -v "$x" >/dev/null || { echo "缺 $x 且装不上，请先手动安装再跑（Ubuntu/Debian：apt install curl iproute2 tar）"; exit 1; }; done
 }
+
+
+# ---------- 一键卸载：bash server.sh uninstall ----------
+close_fw() {  # 回收一个端口：$1=协议 $2=端口（只删本脚本加的 ACCEPT 规则）
+  [ -n "${2:-}" ] || return 0
+  if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -qw active; then ufw delete allow "$2/$1" >/dev/null 2>&1 || true; fi
+  if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
+    firewall-cmd --permanent --remove-port="$2/$1" >/dev/null 2>&1 || true; firewall-cmd --reload >/dev/null 2>&1 || true
+  fi
+  if command -v iptables >/dev/null; then
+    while iptables -C INPUT -p "$1" --dport "$2" -j ACCEPT 2>/dev/null; do
+      iptables -D INPUT -p "$1" --dport "$2" -j ACCEPT 2>/dev/null || break
+    done
+  fi
+}
+SYSOPT_KEYS="net.core.default_qdisc net.ipv4.tcp_congestion_control net.ipv4.tcp_slow_start_after_idle net.ipv4.tcp_mtu_probing net.ipv4.tcp_fastopen net.core.rmem_max net.core.wmem_max net.ipv4.tcp_rmem net.ipv4.tcp_wmem net.ipv4.udp_rmem_min net.ipv4.udp_wmem_min net.core.somaxconn net.core.netdev_max_backlog net.ipv4.tcp_max_syn_backlog net.ipv4.tcp_tw_reuse net.ipv4.tcp_fin_timeout net.ipv4.tcp_keepalive_time net.ipv4.tcp_keepalive_intvl net.ipv4.tcp_keepalive_probes"
+backup_sysopt() {  # 装系统优化前存原值（只存第一次），卸载时按原值还原
+  [ -f /etc/server-oneclick-sysopt-backup.conf ] && return 0
+  : > /etc/server-oneclick-sysopt-backup.conf
+  local k v
+  for k in $SYSOPT_KEYS; do
+    v=$(sysctl -n "$k" 2>/dev/null | tr -s ' \t' ' ' | sed 's/^ //;s/ $//')
+    [ -n "$v" ] && echo "$k = $v" >> /etc/server-oneclick-sysopt-backup.conf
+  done
+}
+do_uninstall() {
+  echo "========== 一键卸载（OpenVPN + frp + 系统优化）=========="
+  echo "将清理：OpenVPN 服务/配置/客户端文件 /root/pi.ovpn、frp 服务/程序/配置、"
+  echo "        系统优化配置（有原值备份就按原值还原）、本脚本开的防火墙端口"
+  echo "保留不动：/root/server-oneclick-backup-* 旧配置备份、其他程序和服务"
+  TARGET="${2:-${UNINSTALL_TARGET:-}}"
+  if [ -z "$TARGET" ]; then
+    echo "卸载哪个？1 = 全部（直接回车）  2 = 只卸载 OpenVPN  3 = 只卸载 frp  4 = 只回滚系统优化"
+    read -r -p "输入 1-4：" tans
+    case "$tans" in 2) TARGET=openvpn;; 3) TARGET=frp;; 4) TARGET=sysopt;; *) TARGET=all;; esac
+  fi
+  case "$TARGET" in all|openvpn|frp|sysopt) ;; *) echo "卸载目标只能是 all/openvpn/frp/sysopt"; exit 1;; esac
+  echo "本次卸载：$TARGET"
+  if [ -z "${CONFIRM_UNINSTALL:-}" ]; then
+    read -r -p "确认卸载？输入 y 继续，直接回车取消：" ans
+    case "$ans" in y|Y|yes|YES) ;; *) echo "已取消，什么都没动"; exit 0;; esac
+  fi
+  STATE=/etc/server-oneclick.state
+  OLD_FRP_PORT=""; OLD_FRP_FW=""; OLD_OVPN_PORT=""; OLD_OVPN_PROTO=""
+  [ -f "$STATE" ] && . "$STATE"
+  # OpenVPN
+  if [ "$TARGET" = all ] || [ "$TARGET" = openvpn ]; then
+  echo "----- 卸载 OpenVPN -----"
+  systemctl disable --now openvpn-server@server >/dev/null 2>&1 || true
+  if [ -e /etc/openvpn/server/server.conf ]; then
+    curl -fsSL -m 30 https://raw.githubusercontent.com/angristan/openvpn-install/master/openvpn-install.sh -o /tmp/openvpn-install.sh 2>/dev/null || true
+    if [ -s /tmp/openvpn-install.sh ]; then bash /tmp/openvpn-install.sh uninstall --force >/tmp/openvpn-uninstall.log 2>&1 || true; fi
+  fi
+  systemctl disable --now iptables-openvpn >/dev/null 2>&1 || true
+  cleanup_ovpn_fw
+  rm -rf /etc/openvpn/server /root/pi.ovpn
+  rm -f /etc/systemd/system/iptables-openvpn.service /etc/iptables/add-openvpn-rules.sh /etc/iptables/rm-openvpn-rules.sh
+  close_fw "${OLD_OVPN_PROTO:-udp}" "$OLD_OVPN_PORT"; close_fw tcp "$OLD_OVPN_PORT"; close_fw udp "$OLD_OVPN_PORT"
+  echo "OpenVPN 已清理（服务 $(systemctl is-active openvpn-server@server 2>/dev/null || true)）"
+  fi
+  # frp
+  if [ "$TARGET" = all ] || [ "$TARGET" = frp ]; then
+  echo "----- 卸载 frp -----"
+  systemctl disable --now frps >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/frps.service
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  rm -f /usr/local/frp/frps /etc/frp/frps.toml /var/log/frps.log
+  rmdir /usr/local/frp /etc/frp 2>/dev/null || true
+  close_fw "${OLD_FRP_FW:-tcp}" "$OLD_FRP_PORT"; close_fw tcp "$OLD_FRP_PORT"; close_fw udp "$OLD_FRP_PORT"
+  close_fw tcp 3389; close_fw tcp 31400:31409
+  echo "frp 已清理（服务 $(systemctl is-active frps 2>/dev/null || true)）"
+  fi
+  # 系统优化回滚
+  if [ "$TARGET" = all ] || [ "$TARGET" = sysopt ]; then
+  echo "----- 回滚系统优化 -----"
+  if [ -f /etc/server-oneclick-sysopt-backup.conf ]; then
+    sysctl -p /etc/server-oneclick-sysopt-backup.conf >/dev/null 2>&1 || true
+    rm -f /etc/sysctl.d/99-server-oneclick.conf /etc/server-oneclick-sysopt-backup.conf
+    echo "系统优化已按安装前原值还原（拥塞控制=$(sysctl -n net.ipv4.tcp_congestion_control 2>/dev/null || echo 未知)）"
+  elif [ -f /etc/sysctl.d/99-server-oneclick.conf ]; then
+    rm -f /etc/sysctl.d/99-server-oneclick.conf
+    echo "系统优化配置文件已删除；这台是旧版装的、没存原值，手动 reboot 后恢复系统默认"
+  else
+    echo "没装过系统优化，跳过"
+  fi
+  fi
+  if [ "$TARGET" = all ]; then rm -f "$STATE"; fi
+  save_fw
+  echo
+  echo "================ 卸载完成 ================"
+  echo "OpenVPN、frp 已停并清理，防火墙端口已回收，系统优化已回滚。"
+  echo "云安全组里手动放行的端口记得自己去关。手动重启命令（自己输入）：reboot"
+  echo "仅供交流学习使用，请遵守当地法律法规，使用后果自行承担。"
+  echo "交流群：https://t.me/pinode0"
+  exit 0
+}
+if [ "${1:-}" = uninstall ] || [ -n "${UNINSTALL:-}" ]; then do_uninstall "$@"; fi
 
 # ---------- 检测已有安装（包括装在其他路径的）----------
 # 本脚本标准位置：OpenVPN=/etc/openvpn/server/server.conf + openvpn-server@server 服务
@@ -410,6 +508,7 @@ if [ "$DO_SYSOPT" = 1 ]; then
 echo
 echo "----- 第三步：系统优化 -----"
 modprobe tcp_bbr 2>/dev/null || true
+backup_sysopt
 cat > /etc/sysctl.d/99-server-oneclick.conf <<'EOF'
 # BBR 拥塞控制 + fq 队列：跨境丢包时吞吐和延迟都更好
 net.core.default_qdisc = fq
@@ -453,6 +552,7 @@ if [ "$DO_OVPN" = 1 ]; then echo "OpenVPN：$OVPN_PROTO $OVPN_PORT，状态 $(sy
 if [ "$DO_FRP" = 1 ]; then echo "frp：$FRP_PROTO $FRP_PORT，状态 $(systemctl is-active frps)，本地 frpc.toml 整段复制覆盖就能用"; else echo "frp：已跳过（原来的不动）"; fi
 if [ "$DO_SYSOPT" = 1 ]; then echo "系统优化：已写入，手动重启后全部生效；装好的服务都已设开机自启，重启后自动回来"; else echo "系统优化：已跳过，不需要重启"; fi
 echo "换协议：重新运行本脚本选另一个，旧端口自动回收；OpenVPN 客户端文件会重新生成，要重新复制"
+echo "卸载还原：bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-oneclick/main/server.sh) uninstall"
 echo "=============================================="
 echo
 echo "先看完上面的配置，把 frpc.toml 整段复制覆盖本地文件、/root/pi.ovpn 复制好，确认没问题再手动重启。"
