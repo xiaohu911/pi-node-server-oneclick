@@ -70,6 +70,31 @@ ensure_tools() {  # Ubuntu/Debian 常规系统：缺 curl/ss/tar 就用 apt 补�
 }
 
 
+setup_openvpn_latest() {  # 加 OpenVPN 官方源装最新稳定版（当前 2.7.10），系统自带源只有旧版 2.6
+  command -v apt-get >/dev/null || { echo "非 apt 系统，OpenVPN 用系统自带版本"; return 0; }
+  local codename="" arch=""
+  [ -f /etc/os-release ] && codename=$(. /etc/os-release; echo "${VERSION_CODENAME:-}")
+  case "$codename" in
+    bullseye|bookworm|trixie|focal|jammy|noble|questing) ;;
+    *) echo "系统代号 ${codename:-未知} 官方源未覆盖，OpenVPN 用系统自带版本"; return 0 ;;
+  esac
+  arch=$(dpkg --print-architecture 2>/dev/null || uname -m)
+  case "$arch" in amd64|arm64) ;; x86_64) arch=amd64;; aarch64) arch=arm64;; *) echo "架构 $arch 官方源未覆盖，OpenVPN 用系统自带版本"; return 0;; esac
+  echo "添加 OpenVPN 官方源（stable），装最新稳定版…"
+  mkdir -p /etc/apt/keyrings
+  if ! curl -fsSL -m 30 https://swupdate.openvpn.net/repos/repo-public.gpg -o /etc/apt/keyrings/openvpn-repo-public.asc; then
+    echo "官方源密钥下载失败，OpenVPN 用系统自带版本"; return 0
+  fi
+  echo "deb [arch=$arch signed-by=/etc/apt/keyrings/openvpn-repo-public.asc] https://build.openvpn.net/debian/openvpn/stable $codename main" > /etc/apt/sources.list.d/openvpn-aptrepo.list
+  if ! DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1; then
+    echo "官方源更新失败，撤掉该源，OpenVPN 用系统自带版本"
+    rm -f /etc/apt/sources.list.d/openvpn-aptrepo.list
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+    return 0
+  fi
+  echo "官方源已加好，apt 将装最新稳定版 OpenVPN（候选：$(apt-cache policy openvpn 2>/dev/null | awk '/Candidate:/{print $2}')）"
+}
+
 # ---------- 一键卸载：bash server.sh uninstall ----------
 close_fw() {  # 回收一个端口：$1=协议 $2=端口（只删本脚本加的 ACCEPT 规则）
   [ -n "${2:-}" ] || return 0
@@ -125,6 +150,7 @@ do_uninstall() {
   cleanup_ovpn_fw
   rm -rf /etc/openvpn/server /root/pi.ovpn
   rm -f /etc/systemd/system/iptables-openvpn.service /etc/iptables/add-openvpn-rules.sh /etc/iptables/rm-openvpn-rules.sh
+  rm -f /etc/apt/sources.list.d/openvpn-aptrepo.list /etc/apt/keyrings/openvpn-repo-public.asc
   close_fw "${OLD_OVPN_PROTO:-udp}" "$OLD_OVPN_PORT"; close_fw tcp "$OLD_OVPN_PORT"; close_fw udp "$OLD_OVPN_PORT"
   echo "OpenVPN 已清理（服务 $(systemctl is-active openvpn-server@server 2>/dev/null || true)）"
   fi
@@ -373,7 +399,8 @@ save_state() {  # 只更新本次装了的，跳过的保留旧记录
 # ---------- 第一步：OpenVPN 先装（单用户，客户端文件 /root/pi.ovpn）----------
 if [ "$DO_OVPN" = 1 ]; then
 echo
-echo "----- 第一步：安装 OpenVPN -----"
+echo "----- 第一步：安装 OpenVPN（官方源最新稳定版，当前 2.7.10）-----"
+setup_openvpn_latest
 curl -fsSL https://raw.githubusercontent.com/angristan/openvpn-install/master/openvpn-install.sh -o /tmp/openvpn-install.sh
 cleanup_ovpn_fw
 if [ -e /etc/openvpn/server/server.conf ]; then bash /tmp/openvpn-install.sh uninstall --force >/tmp/openvpn-uninstall.log 2>&1 || true; fi
@@ -400,7 +427,7 @@ done
 systemctl enable --now openvpn-server@server >/dev/null 2>&1 || systemctl restart openvpn-server@server
 open_fw "$OVPN_PROTO" "$OVPN_PORT"; save_fw
 sleep 1
-echo "OpenVPN 装好了：$OVPN_PROTO，端口 $OVPN_PORT，状态 $(systemctl is-active openvpn-server@server)"
+echo "OpenVPN 装好了：版本 $(openvpn --version 2>/dev/null | head -1 | awk '{print $2}')，$OVPN_PROTO，端口 $OVPN_PORT，状态 $(systemctl is-active openvpn-server@server)"
 echo "★ 客户端配置文件存档地址：/root/pi.ovpn"
 echo "★ 请先把这个文件复制/下载到本地电脑，导入 OpenVPN 就能连（IP/端口/协议已写好）"
 grep -E '^remote ' /root/pi.ovpn || true
