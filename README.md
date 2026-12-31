@@ -69,18 +69,18 @@ bash <(curl -fsSL https://raw.githubusercontent.com/xiaohu911/pi-node-server-one
 3. 运行 `C:\frpc\install-frpc-autostart.ps1`，两种方案选一种：
    - **方案一（右键运行）**：打开 `C:\frpc` 文件夹，右键
      `install-frpc-autostart.ps1` → 使用 PowerShell 运行（有「以管理员身份运行」
-     就选它）；弹出用户账户控制提示点「是」。
+     就选它）；弹出用户账户控制提示点「是」。若右键运行被执行策略拦下
+     （报「在此系统上禁止运行脚本」），改用下面的方案二一行命令。
    - **方案二（一行命令）**：点开始菜单，搜索 `PowerShell`，在搜索结果里右键
      `Windows PowerShell` → 以管理员身份运行；弹出用户账户控制提示点「是」。
      PowerShell 窗口打开后，把下面这一行整行复制、粘贴到窗口里，按回车：
 
      ```powershell
-     & C:\frpc\install-frpc-autostart.ps1
+     powershell -ExecutionPolicy Bypass -File C:\frpc\install-frpc-autostart.ps1
      ```
 
-   - 若弹出「执行策略更改」提示（问是否更改执行策略，默认值为 `N`）：
-     输入 `A`（全是）再按回车，脚本才会继续运行；直接按回车默认选 `N`，
-     脚本会被拦下跑不了。
+   - 这一行带了 `-ExecutionPolicy Bypass`，就是绕过 Windows 的脚本执行策略拦截，
+     整行复制运行即可，不用再改执行策略，也不会再报「在此系统上禁止运行脚本」。
    - 看到「装好了：frpc 已后台启动，开机自动运行，无窗口」就是装成功了，
      日志在 `C:\frpc\frpc.log`。
 
